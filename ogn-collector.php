@@ -1280,8 +1280,29 @@ function flush_batch(
 // "Server full" (observed on GLIDERN5). One attempt per minute used to lose the
 // whole minute, so try the named pool members and resolved IPs in turn.
 /** @return resource|null */
+/**
+ * APRS-IS login name and server-side filter, from env or conf.php, so a
+ * deployment can follow one region instead of the whole world. The login stays
+ * receive-only (pass -1). The filter uses APRS-IS filter syntax, e.g.
+ * "r/-18.85/-41.95/250", or several terms separated by spaces.
+ */
+function ogn_aprs_setting(string $key, string $default): string {
+    $v = trim((string)(getenv($key) ?: ''));
+    if ($v !== '') return $v;
+    $confPath = __DIR__ . '/../conf.php';
+    if (is_readable($confPath)) {
+        $conf = @include $confPath;
+        if (is_array($conf) && !empty($conf[$key])) return trim((string)$conf[$key]);
+        if (defined($key)) return trim((string)constant($key));
+    }
+    return $default;
+}
+
 function connect_aprs_socket() {
-    $login = "user PARAGUIDE pass -1 vers OGN-Global-Collector 1.14 filter a/90/-180/-90/180\r\n";
+    $user = ogn_aprs_setting('OGN_APRS_USER', 'PARAGUIDE');
+    if (!preg_match('/^[A-Za-z0-9-]{3,9}$/', $user)) $user = 'PARAGUIDE';
+    $filter = preg_replace('/[\r\n]+/', ' ', ogn_aprs_setting('OGN_APRS_FILTER', 'a/90/-180/-90/180'));
+    $login = "user $user pass -1 vers OGN-Global-Collector 1.14 filter $filter\r\n";
     $candidates = ['aprs.glidernet.org'];
     foreach (['glidern1', 'glidern2', 'glidern3', 'glidern5'] as $name) {
         $candidates[] = $name . '.glidernet.org';
