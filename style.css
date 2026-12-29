@@ -1579,3 +1579,18 @@ details.comp-meta[open] > summary{margin-bottom:10px;}
 .share-code-input::placeholder { color: var(--muted-light); }
 .share-url-preview { width: 100%; box-sizing: border-box; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--muted-light); font: inherit; font-size: 11px; cursor: pointer; }
 .share-url-preview:focus { color: var(--text); outline: 1px solid var(--focus); }
+
+/* SkySignals fork: emergency disclaimer and the site group filter (js/site-group.js) */
+.emerg-text { display: flex; flex-direction: column; gap: 2px; }
+.emerg-disclaimer { font-size: 10px; opacity: .85; }
+#siteGroupOption[hidden], #siteGroupBtn[hidden] { display: none; }
+.site-group-btn { margin-top: 0; }
+.site-group-dialog { max-width: min(92vw, 380px); padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--text); box-shadow: 0 12px 36px #000a; }
+.site-group-dialog::backdrop { background: #0009; }
+.site-group-form { display: flex; flex-direction: column; gap: 10px; padding: 16px; font-size: 13px; }
+.site-group-form h2 { margin: 0; font-size: 16px; }
+.site-group-note { margin: 0; color: var(--muted-soft); font-size: 12px; line-height: 1.4; }
+.site-group-form label { display: flex; flex-direction: column; gap: 4px; color: var(--muted-light); }
+.site-group-form select, .site-group-form input { padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; }
+.site-group-error { min-height: 1.2em; margin: 0; color: var(--muted-soft); font-size: 12px; }
+.site-group-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }

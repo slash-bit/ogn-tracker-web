@@ -28,6 +28,7 @@ import { initPrefs, isDefaultPrefsState, syncNotifyButtons, syncNotifyState, sav
 import { initPopups, refreshAglPopupsForAddress, refreshAglPopupsForTile, s3dUnbindPopupDetails, s3dBind2DPopupHandlers, s3dPositionPopup, s3dRepositionOpenPopups, refresh3DPopup, refresh3DPopupForAddress, s3dOpenPopupForKey, s3dCloseOffscreenPopups, forgetPopupForMarker, popupSourceStillAlive, showMessagePopup, showHashLookupMessage, raisePopupPane, syncRaisedPopupPane, popupSafeBottom, panPopupInView, centerPopupInView, centerFocusedPopupInView, keepOpenPopupAboveBar, popupRow, popupRowHtml, popup, refreshMarkerPopup, refreshOpenPopupForAddress } from './popups.js';
 import { initAlerts, save24hAlerts, jumpToAlertAddress, describeAlertOutcome, record24hAlerts, buildAlertRowHtml, render24hAlertsSummary, checkPinnedNotifications, renderEmergencyBanner, ensureNotifyPermission } from './alerts.js';
 import { initWeather, sanitizeWeather, parseAprsWeather, mergeWeather } from './weather.js';
+import { initSiteGroup, siteGroupFilterActive, siteGroupHas, siteGroupName } from './site-group.js';
 import { initLiveData, applyCachedAircraftMeta, mergeDuplicateAircraftMeta, rebuildAircraftArray, fetchLive } from './live-data.js';
 import { initWindAloft, windAloftSoundingKeyForView, windAloftSpoke, windAloftTerrainForPoint, windAloftCircleRing, windAloftBoundsArea, windAloftBoundsContainsPoint, windAloftHasCenterCell, windAloftBoundsIntersects, fetchWindAloftGrid, windAloftGridStepForZoom, windAloftAggregateCells, windAloftCellStyle, windAloftChipActionsHtml, windAloftChipIconHtml, windAloftBuildSurfaceHtml, windAloftBuildInfoHtml, windAloftBuildReadingsHtml, syncWindAloftChipLauncher, applyWindAloftChipPosition, persistWindAloftChipPosition, wrapWindAloftChipScroll, setWindAloftChipCollapsed, ensureWindAloftChip, updateWindAloftChip, updateWindAloftLayer, maybeRefreshWindAloft } from './wind-flow.js';
 import { initSkewt, openSkewtPanel, syncSkewtPanel, skewtMaybeRefresh, skewtSetCrosshair } from './skewt.js';
@@ -7154,6 +7155,9 @@ function displayModel(a) {
   return (!m || m.toLowerCase() === t.toLowerCase()) ? '' : m;
 }
 function displayName(a) {
+  // Site group (SkySignals fork): an unlocked group's pilots carry its names.
+  const groupName = cleanName(siteGroupName(a));
+  if (groupName) return groupName;
   const candidates = /([0-9A-F]{6})$/i.test(a.liveLabel)
     ? [a.streamName, a.callsign, a.registration,
        a.ddbId && a.ddbId.length === 6 && /^[0-9a-f]{6}$/i.test(a.ddbId) ? a.ddbId.toUpperCase() : '',
@@ -7934,8 +7938,9 @@ function getSelectedTypes() {
   const boxes = [...$('type').querySelectorAll('input[type="checkbox"]')];
   const allBox = boxes.find(b => b.value === 'all');
   if (!allBox || allBox.checked) return null;
-  // 'comp' is an AND restriction (see compOnlyFilterActive), not a type.
-  const chosen = new Set(boxes.filter(b => b.value !== 'all' && b.value !== 'comp' && b.checked).map(b => b.value));
+  // 'comp' and 'group' are AND restrictions (compOnlyFilterActive,
+  // siteGroupFilterActive), not types.
+  const chosen = new Set(boxes.filter(b => b.value !== 'all' && b.value !== 'comp' && b.value !== 'group' && b.checked).map(b => b.value));
   return chosen.size > 0 ? chosen : null;
 }
 function compOnlyFilterActive() {
@@ -8004,6 +8009,8 @@ function filtered() {
     // Competition list filter: opt-in roster-only restriction (replaces the
     // removed automatic feeder-source marker filter).
     if (compOnlyFilterActive() && !compPilotIsInList(a.address)) return false;
+    // Site group filter (SkySignals fork): only the unlocked group's pilots.
+    if (siteGroupFilterActive() && !siteGroupHas(a)) return false;
     return matchesSelectedTypes(a, selectedTypes);
   });
 }
@@ -9437,6 +9444,12 @@ $('listSort').addEventListener('change', () => {
   listSort = $('listSort').value;
   saveMenuPrefs();
   render();
+});
+
+initSiteGroup({
+  deviceGroupKey: (a) => deviceGroupKey(a),
+  showToast: (...a) => showToast(...a),
+  onChange: () => { clearHashSelectionBypass(); saveMenuPrefs(); render(); },
 });
 
 $('type').addEventListener('change', e => {
