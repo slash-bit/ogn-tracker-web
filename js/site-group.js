@@ -128,7 +128,7 @@ function buildDialog() {
       <p class="site-group-note">Choose your group and enter the PIN its organiser gave you. The map then
         offers a <strong>Group</strong> filter that shows only your group's pilots. Everyone else stays visible
         without it.</p>
-      <label>Group <select id="siteGroupSelect" required></select></label>
+      <div class="site-group-pick"><span>Group</span><div id="siteGroupList" class="site-group-list" role="radiogroup" aria-label="Group"></div></div>
       <label>PIN <input id="siteGroupPin" type="password" inputmode="numeric" pattern="[0-9]{4,8}"
         minlength="4" maxlength="8" autocomplete="off" required></label>
       <p id="siteGroupError" class="site-group-error" role="alert"></p>
@@ -153,7 +153,7 @@ function buildDialog() {
   });
   dlg.querySelector('form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const id = dlg.querySelector('#siteGroupSelect').value;
+    const id = dlg.dataset.groupId || '';
     const pin = dlg.querySelector('#siteGroupPin').value.trim();
     if (!ID_RE.test(id) || !/^[0-9]{4,8}$/.test(pin)) { err.textContent = 'Choose a group and enter its 4–8 digit PIN.'; return; }
     err.textContent = 'Checking…';
@@ -189,7 +189,7 @@ function setFilter(on) {
 
 async function openDialog() {
   const dlg = document.getElementById('siteGroupDialog') || buildDialog();
-  const select = dlg.querySelector('#siteGroupSelect');
+  const list = dlg.querySelector('#siteGroupList');
   const err = dlg.querySelector('#siteGroupError');
   dlg.querySelector('#siteGroupPin').value = '';
   dlg.querySelector('#siteGroupForget').hidden = !group;
@@ -197,20 +197,36 @@ async function openDialog() {
   toggle.hidden = !group;
   if (group) toggle.textContent = siteGroupFilterActive() ? 'Show everyone' : `Show only ${group.name}`;
   err.textContent = 'Loading groups…';
-  select.innerHTML = '';
+  list.innerHTML = '';
+  dlg.dataset.groupId = '';
   dlg.showModal();
   try {
     const { status, body } = await api(`?site=${encodeURIComponent(site)}`);
     const groups = status === 200 && Array.isArray(body.groups) ? body.groups : null;
     if (!groups) { err.textContent = status === 404 ? 'This trip has ended.' : errorText(status, body); return; }
     if (!groups.length) { err.textContent = 'No groups are published for this trip yet.'; return; }
+    // Tappable buttons rather than a native <select>: on some phones the
+    // page's touch handlers keep a select inside the dialog from opening.
+    const choose = (id) => {
+      dlg.dataset.groupId = id;
+      for (const b of list.children) {
+        const on = b.dataset.id === id;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-checked', on ? 'true' : 'false');
+      }
+    };
     for (const g of groups) {
-      const o = document.createElement('option');
-      o.value = g.id;
-      o.textContent = `${g.name} (${g.memberCount})`;
-      if (group && group.id === g.id) o.selected = true;
-      select.appendChild(o);
+      if (!ID_RE.test(g.id)) continue;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'unit-btn site-group-choice';
+      b.dataset.id = g.id;
+      b.setAttribute('role', 'radio');
+      b.textContent = `${g.name} · ${g.memberCount} ${g.memberCount === 1 ? 'tracker' : 'trackers'}`;
+      b.addEventListener('click', () => { choose(g.id); dlg.querySelector('#siteGroupPin').focus(); });
+      list.appendChild(b);
     }
+    choose(group && groups.some(g => g.id === group.id) ? group.id : (groups.length === 1 ? groups[0].id : ''));
     err.textContent = '';
   } catch (e) {
     err.textContent = errorText(0, null);

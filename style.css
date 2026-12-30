@@ -1592,6 +1592,10 @@ details.comp-meta[open] > summary{margin-bottom:10px;}
 .site-group-form h2 { margin: 0; font-size: 16px; }
 .site-group-note { margin: 0; color: var(--muted-soft); font-size: 12px; line-height: 1.4; }
 .site-group-form label { display: flex; flex-direction: column; gap: 4px; color: var(--muted-light); }
+.site-group-pick { display: flex; flex-direction: column; gap: 4px; color: var(--muted-light); }
+.site-group-list { display: flex; flex-direction: column; gap: 6px; max-height: 40vh; overflow-y: auto; }
+.site-group-choice { width: 100%; min-height: 40px; text-align: left; padding: 8px 10px; }
+.site-group-choice.active { border-color: var(--accent); color: var(--accent); background: var(--hover); }
 .site-group-form select, .site-group-form input { padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; }
 .site-group-error { min-height: 1.2em; margin: 0; color: var(--muted-soft); font-size: 12px; }
 .site-group-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
