@@ -1584,6 +1584,7 @@ details.comp-meta[open] > summary{margin-bottom:10px;}
 .emerg-text { display: flex; flex-direction: column; gap: 2px; }
 .emerg-disclaimer { font-size: 10px; opacity: .85; }
 #siteGroupOption[hidden], #siteGroupBtn[hidden] { display: none; }
+.site-group-map-btn.active { background: var(--hover); border-color: var(--accent); color: var(--accent); }
 .site-group-btn { margin-top: 0; }
 .site-group-dialog { max-width: min(92vw, 380px); padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--text); box-shadow: 0 12px 36px #000a; }
 .site-group-dialog::backdrop { background: #0009; }

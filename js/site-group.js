@@ -99,6 +99,14 @@ function syncUi() {
   const option = document.getElementById('siteGroupOption');
   const label = document.getElementById('siteGroupLabel');
   const btn = document.getElementById('siteGroupBtn');
+  const mapBtn = document.getElementById('siteGroupMapBtn');
+  if (mapBtn) {
+    mapBtn.hidden = !site;
+    const on = siteGroupFilterActive();
+    mapBtn.classList.toggle('active', on);
+    mapBtn.title = !group ? 'Group filter' : (on ? `Showing ${group.name}` : `Group: ${group.name} (showing everyone)`);
+    mapBtn.setAttribute('aria-label', mapBtn.title);
+  }
   if (!option || !btn) return;
   btn.hidden = !site;
   btn.textContent = group ? 'Change group…' : 'Group PIN…';
@@ -125,6 +133,7 @@ function buildDialog() {
         minlength="4" maxlength="8" autocomplete="off" required></label>
       <p id="siteGroupError" class="site-group-error" role="alert"></p>
       <div class="site-group-actions">
+        <button type="button" id="siteGroupToggle" class="unit-btn"></button>
         <button type="button" id="siteGroupForget" class="unit-btn">Forget group</button>
         <button type="button" id="siteGroupCancel" class="unit-btn">Cancel</button>
         <button type="submit" id="siteGroupUnlock" class="unit-btn active">Unlock</button>
@@ -133,6 +142,10 @@ function buildDialog() {
   document.body.appendChild(dlg);
   const err = dlg.querySelector('#siteGroupError');
   dlg.querySelector('#siteGroupCancel').addEventListener('click', () => dlg.close());
+  dlg.querySelector('#siteGroupToggle').addEventListener('click', () => {
+    setFilter(!siteGroupFilterActive());
+    dlg.close();
+  });
   dlg.querySelector('#siteGroupForget').addEventListener('click', () => {
     setGroup(null);
     ctx?.onChange?.();
@@ -151,10 +164,7 @@ function buildDialog() {
       if (status !== 200 || !body.group) { err.textContent = errorText(status, body); return; }
       const g = body.group;
       setGroup({ id: g.id, name: g.name, version: g.version, members: g.members || [] });
-      const cb = document.querySelector('#type input[type="checkbox"][value="group"]');
-      const all = document.querySelector('#type input[type="checkbox"][value="all"]');
-      if (cb) { cb.checked = true; if (all) all.checked = false; }
-      ctx?.onChange?.();
+      setFilter(true);
       dlg.close();
       ctx?.showToast?.(`Showing ${g.name}: ${namesByHex.size} tracker${namesByHex.size === 1 ? '' : 's'}`);
     } catch (e2) {
@@ -164,12 +174,28 @@ function buildDialog() {
   return dlg;
 }
 
+/** Turn the group filter on or off, as if its checkbox were clicked. */
+function setFilter(on) {
+  const boxes = [...document.querySelectorAll('#type input[type="checkbox"]')];
+  const cb = boxes.find(b => b.value === 'group');
+  const all = boxes.find(b => b.value === 'all');
+  if (!cb) return;
+  cb.checked = !!on && !!group;
+  if (cb.checked && all) all.checked = false;
+  if (!cb.checked && all && !boxes.some(b => b.value !== 'all' && b.checked)) all.checked = true;
+  syncUi();
+  ctx?.onChange?.();
+}
+
 async function openDialog() {
   const dlg = document.getElementById('siteGroupDialog') || buildDialog();
   const select = dlg.querySelector('#siteGroupSelect');
   const err = dlg.querySelector('#siteGroupError');
   dlg.querySelector('#siteGroupPin').value = '';
   dlg.querySelector('#siteGroupForget').hidden = !group;
+  const toggle = dlg.querySelector('#siteGroupToggle');
+  toggle.hidden = !group;
+  if (group) toggle.textContent = siteGroupFilterActive() ? 'Show everyone' : `Show only ${group.name}`;
   err.textContent = 'Loading groups…';
   select.innerHTML = '';
   dlg.showModal();
@@ -198,5 +224,8 @@ export function initSiteGroup(c) {
   loadSaved();
   syncUi();
   document.getElementById('siteGroupBtn')?.addEventListener('click', openDialog);
+  document.getElementById('siteGroupMapBtn')?.addEventListener('click', openDialog);
+  // Keep the map button's state in step when the checkbox is used in the list.
+  document.getElementById('type')?.addEventListener('change', () => setTimeout(syncUi, 0));
 }
 
